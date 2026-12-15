@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turning Simulation</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- The import map tells the browser where to find "three" -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <fieldset>
+        <legend>Spindle Speed (RPM)</legend>
+        <div id="speed-control">
+          <div class="parameter-input" id="rpm-range-input">
+            <label for="rpm-range">Adjust</label>
+            <input type="range" value="1000" min="0" max="3000" step="10" id="rpm-range" aria-label="Adjust spindle speed (RPM)">
+          </div>
+          <div class="parameter-input" id="rpm-number-input">
+            <label for="rpm-number">RPM</label>
+            <input type="number" value="1000" min="0" max="3000" step="1" name="rpm" id="rpm-number" aria-label="Enter spindle speed (RPM)">
+          </div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Feedrate (inches per revolution)</legend>
+        <div id="feed-control">
+          <div class="parameter-input" id="feedrate-range-input">
+            <label for="feedrate-range">Adjust</label>
+            <input type="range" value="0.010" min="0.005" max="0.030" step="0.005" id="feedrate-range" aria-label="Adjust feedrate (inches per revolution)">
+          </div>
+          <div class="parameter-input" id="feedrate-number-input">
+            <label for="feedrate-number">ipr</label>
+            <input type="number" value="0.010" min="0.005" max="0.030" step="0.001" name="feedrate" id="feedrate-number" aria-label="Enter feedrate (inches per revolution)">
+          </div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Stock Size (inches)</legend>
+        <div id="size-control">
+          <div class="parameter-input" id="diam-number-input">
+            <label for="diam-number">Diameter</label>
+            <input type="number" value="1.5" min=".5" max="3" step=".25" name="diam" id="diam-number" aria-label="Adjust workpiece diameter (inches)">
+          </div>
+          <div class="parameter-input" id="length-number-input">
+            <label for="length-number">Length</label>
+            <input type="number" value="6" min="3" max="9" step=".5" name="length" id="length-number" aria-label="Enter workpiece length (inches)">
+          </div>
+        </div>
+      </fieldset>
+      <button id="start-button">Start</button>
+      <button id="reset-button">Reset</button>
+      <p id="status"></p>
+    </aside>
+
+    <main id="simulation-container">
+      <script type="module" src="simulation.js"></script>
+    </main>
+  </div>
+</body>
+
+</html>

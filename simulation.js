@@ -1,0 +1,213 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// Define constants for document elements
+const simulationContainer = document.getElementById("simulation-container");
+const sidebar = document.getElementById("sidebar");
+/** @type {HTMLInputElement} */
+const speedSlider = document.getElementById("rpm-range");
+/** @type {HTMLInputElement} */
+const speedInput = document.getElementById("rpm-number");
+/** @type {HTMLInputElement} */
+const feedSlider = document.getElementById("feedrate-range");
+/** @type {HTMLInputElement} */
+const feedInput = document.getElementById("feedrate-number");
+/** @type {HTMLInputElement} */
+const startButton = document.getElementById("start-button");
+/** @type {HTMLInputElement} */
+const resetButton = document.getElementById("reset-button");
+/** @type {HTMLParagraphElement} */
+const statusDisplay = document.getElementById("status");
+
+// Event listeners
+speedSlider.addEventListener("input", () => {
+    spindleRPM = speedSlider.valueAsNumber;
+    speedInput.value = speedSlider.value;
+})
+speedInput.addEventListener("change", () => {
+    if (!Number.isNaN(speedInput.valueAsNumber)) {
+        spindleRPM = Math.round(Math.max(0, Math.min(speedInput.valueAsNumber, 3000)));
+        speedInput.value = spindleRPM;
+        speedSlider.value = speedInput.value;
+    }
+    else {
+        speedInput.value = spindleRPM;
+    }
+})
+feedSlider.addEventListener("input", () => {
+    feedRate = feedSlider.valueAsNumber;
+    feedInput.value = feedSlider.value;
+})
+feedInput.addEventListener("change", () => {
+    if (!Number.isNaN(feedInput.valueAsNumber)) {
+        feedRate = Math.round(Math.max(0.005, Math.min(feedInput.valueAsNumber, .030)) * 1000) / 1000;
+        feedInput.value = feedRate;
+        feedSlider.value = feedInput.value;
+    }
+    else {
+        feedInput.value = feedRate;
+    }
+})
+startButton.addEventListener("click", () => {
+    if (machineState == "ready") {
+        machineState = "roughing";
+    } else if (machineState == "roughing done") {
+        machineState = "finishing";
+    }
+})
+resetButton.addEventListener("click", () => {
+    machineState = "ready";
+    stockLength = startingStockLength;
+    roughedLength = 0;
+    finishedLength = 0;
+    roughingProgress = 0;
+    finishingProgress = 0;
+})
+
+// Define simulation parameters
+const clock = new THREE.Clock();
+let spindleRPM = 1000;
+const startingStockLength = 6;
+let stockLength = startingStockLength;
+let roughingProgress = 0;
+let roughedLength = 0;
+let finishingProgress = 0;
+let finishedLength = 0;
+const chuckedLength = 1.5;
+const targetLength = (stockLength - chuckedLength);
+const stockDiameter = 2;
+let roughedDiameter = 1.8;
+let finishedDiameter = 1.75;
+let feedRate = 0.010; // Inches per revolution
+let machineState = "ready";
+
+// Scene: the container for everything you want to draw
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a1a2e);
+
+// Camera: field of view, aspect ratio, near and far clipping planes
+const camera = new THREE.PerspectiveCamera(
+    40, simulationContainer.clientWidth / simulationContainer.clientHeight, 0.1, 100
+);
+camera.position.z = 8;
+
+// Renderer: draws the scene onto a <canvas> element
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(
+    simulationContainer.clientWidth,
+    simulationContainer.clientHeight
+);
+renderer.setPixelRatio(window.devicePixelRatio);
+simulationContainer.appendChild(renderer.domElement);
+
+// Set up environment
+const pmremGenerator = new THREE.PMREMGenerator(renderer);
+
+const roomEnvironment = new RoomEnvironment();
+
+scene.environment = pmremGenerator.fromScene(roomEnvironment).texture;
+
+roomEnvironment.dispose();
+pmremGenerator.dispose();
+
+// Mesh = geometry (the shape) + material (the surface look) 0x4fc3f7
+const stockMaterial = new THREE.MeshStandardMaterial({
+    color: 0x71797e,
+    metalness: 1.0,
+    roughness: 0.8
+});
+const roughedMaterial = new THREE.MeshStandardMaterial({
+    color: 0x71797e,
+    metalness: 1.0,
+    roughness: 0.4
+});
+const finishedMaterial = new THREE.MeshStandardMaterial({
+    color: 0x71797e,
+    metalness: 1.0,
+    roughness: 0.2
+});
+
+
+const stockGeometry = new THREE.CylinderGeometry(stockDiameter / 2, stockDiameter / 2, stockLength, 64);
+stockGeometry.rotateZ(Math.PI / 2);
+const stock = new THREE.Mesh(stockGeometry, stockMaterial);
+
+const roughGeometry = new THREE.CylinderGeometry(roughedDiameter / 2, roughedDiameter / 2, stockLength, 64);
+roughGeometry.rotateZ(Math.PI / 2);
+const rough = new THREE.Mesh(roughGeometry, roughedMaterial);
+
+const finishGeometry = new THREE.CylinderGeometry(finishedDiameter / 2, finishedDiameter / 2, stockLength, 64);
+finishGeometry.rotateZ(Math.PI / 2);
+const finish = new THREE.Mesh(finishGeometry, finishedMaterial);
+
+const workpiece = new THREE.Group();
+workpiece.add(stock);
+workpiece.add(rough);
+workpiece.add(finish);
+scene.add(workpiece);
+
+// Lights: MeshStandardMaterial looks black without them
+scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(3, 4, 5);
+scene.add(sun);
+
+// Animation loop: runs about 60 times per second
+function animate() {
+    requestAnimationFrame(animate);
+    const angularVelocity = (spindleRPM * 2 * Math.PI) / 60;
+    const deltaTime = clock.getDelta();
+    const rotationIncrement = deltaTime * angularVelocity;
+    if (machineState == "roughing") {
+        roughingPass(rotationIncrement);
+    } 
+    else if (machineState == "finishing") {
+        finishingPass(rotationIncrement);
+    }
+    updateModel();
+    workpiece.rotation.x += rotationIncrement;
+    renderer.render(scene, camera);
+    statusDisplay.innerText = machineState;
+}
+
+function roughingPass(rotationIncrement) {
+    const feedIncrement = feedRate * rotationIncrement / (2 * Math.PI);
+    roughingProgress += feedIncrement;
+    roughingProgress = Math.min(roughingProgress, targetLength);
+    roughedLength = roughingProgress;
+    stockLength = startingStockLength - roughingProgress;
+    if (roughedLength == targetLength) {
+        machineState = "roughing done";
+    }
+}
+
+function finishingPass(rotationIncrement) {
+    const feedIncrement = feedRate * rotationIncrement / (2 * Math.PI);
+    finishingProgress += feedIncrement
+    finishingProgress = Math.min(finishingProgress, targetLength);
+    finishedLength = finishingProgress;
+    roughedLength = targetLength - finishingProgress;
+    if (finishedLength == targetLength) {
+        machineState = "processing complete";
+        console.log("Remaining rough length:", roughedLength);
+    }
+}
+
+function updateModel() {
+    stock.scale.x = (stockLength / startingStockLength);
+    stock.position.x = (stockLength-startingStockLength) / 2;
+    rough.scale.x = (roughedLength / startingStockLength);
+    rough.position.x = stock.position.x+(stockLength+roughedLength)/2;
+    rough.visible = roughedLength !== 0;
+    finish.visible = finishedLength !== 0;
+    finish.scale.x = (finishedLength / startingStockLength);
+    finish.position.x = rough.position.x+(roughedLength+finishedLength)/2;
+}
+animate();
+
+// Keep the view correct when the window is resized
+window.addEventListener('resize', () => {
+    camera.aspect = simulationContainer.clientWidth / simulationContainer.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(simulationContainer.clientWidth, simulationContainer.clientHeight);
+});

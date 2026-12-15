@@ -1,0 +1,78 @@
+body {
+    margin: 0;
+    overflow: hidden;
+    background: slategray;
+}
+
+canvas {
+    display: block;
+}
+
+#app {
+    display: flex;
+    height: 100vh;
+}
+
+#sidebar {
+    width: 250px;
+    flex-shrink: 0;
+    background: silver;
+}
+
+#simulation-container {
+    flex: 1;
+}
+
+#speed-control, #feed-control, #size-control {
+    display: flex;
+}
+
+.parameter-input {
+    display: flex;
+    flex-direction: column;
+}
+
+#rpm-range, #feedrate-range {
+    flex: 1 1 70%;
+}
+
+#rpm-number, #feedrate-number {
+    flex: 1 1 30%;
+}
+
+#diam-number-input, #length-number-input {
+    flex: 1 1 50%;
+}
+
+button {
+    margin: 2px;
+}
+
+#status {
+    margin: 2px;
+    text-transform: capitalize;
+}
+
+@media (max-width: 768px) {
+    body {
+        overflow-y: auto;
+    }
+
+    #app {
+        flex-direction: column;
+        height: auto;
+        min-height: 100dvh;
+    }
+
+    #sidebar {
+        width: auto;
+
+    }
+
+    #simulation-container {
+        height: 400px;
+        flex-grow: 0;
+        flex-shrink: 0;
+        flex-basis: auto;
+    }
+}
