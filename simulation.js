@@ -50,11 +50,9 @@ feedInput.addEventListener("change", () => {
 })
 startButton.addEventListener("click", () => {
     if (machineState == "ready") {
-        machineState = "roughing";
-        notifyState = true;
+        setMachineState("roughing");
     } else if (machineState == "roughing done") {
-        machineState = "finishing";
-        notifyState = true;
+        setMachineState("finishing");
     }
 })
 resetButton.addEventListener("click", () => {
