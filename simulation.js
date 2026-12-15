@@ -51,12 +51,14 @@ feedInput.addEventListener("change", () => {
 startButton.addEventListener("click", () => {
     if (machineState == "ready") {
         machineState = "roughing";
+        notifyState = true;
     } else if (machineState == "roughing done") {
         machineState = "finishing";
+        notifyState = true;
     }
 })
 resetButton.addEventListener("click", () => {
-    machineState = "ready";
+    setMachineState("ready");
     stockLength = startingStockLength;
     roughedLength = 0;
     finishedLength = 0;
@@ -64,7 +66,7 @@ resetButton.addEventListener("click", () => {
     finishingProgress = 0;
 })
 
-// Define simulation parameters
+// Define initial simulation parameters
 const clock = new THREE.Clock();
 let spindleRPM = 1000;
 const startingStockLength = 6;
@@ -80,6 +82,7 @@ let roughedDiameter = 1.8;
 let finishedDiameter = 1.75;
 let feedRate = 0.010; // Inches per revolution
 let machineState = "ready";
+let notifyState = true;
 
 // Scene: the container for everything you want to draw
 const scene = new THREE.Scene();
@@ -113,18 +116,18 @@ pmremGenerator.dispose();
 // Mesh = geometry (the shape) + material (the surface look) 0x4fc3f7
 const stockMaterial = new THREE.MeshStandardMaterial({
     color: 0x71797e,
-    metalness: 1.0,
+    metalness: 0.9,
     roughness: 0.8
 });
 const roughedMaterial = new THREE.MeshStandardMaterial({
     color: 0x71797e,
-    metalness: 1.0,
-    roughness: 0.4
+    metalness: 0.9,
+    roughness: 0.5
 });
 const finishedMaterial = new THREE.MeshStandardMaterial({
     color: 0x71797e,
-    metalness: 1.0,
-    roughness: 0.2
+    metalness: 0.9,
+    roughness: 0.3
 });
 
 
@@ -170,7 +173,10 @@ function animate() {
     updateModel();
     workpiece.rotation.x += rotationIncrement;
     renderer.render(scene, camera);
-    statusDisplay.innerText = machineState;
+    if (notifyState) {
+        statusDisplay.textContent = machineState;
+        notifyState = false;
+    }
 }
 
 function roughingPass(rotationIncrement) {
@@ -180,7 +186,7 @@ function roughingPass(rotationIncrement) {
     roughedLength = roughingProgress;
     stockLength = startingStockLength - roughingProgress;
     if (roughedLength == targetLength) {
-        machineState = "roughing done";
+        setMachineState("roughing done");
     }
 }
 
@@ -191,7 +197,7 @@ function finishingPass(rotationIncrement) {
     finishedLength = finishingProgress;
     roughedLength = targetLength - finishingProgress;
     if (finishedLength == targetLength) {
-        machineState = "processing complete";
+        setMachineState("processing complete");
         console.log("Remaining rough length:", roughedLength);
     }
 }
@@ -218,6 +224,11 @@ function updateCameraPosition() {
     const verticalDistance = targetHeight / (2 * Math.tan(halfFov));
 
     camera.position.z = Math.max(horizontalDistance,verticalDistance);
+}
+
+function setMachineState(state) {
+    machineState = state;
+    notifyState = true;
 }
 
 // Keep the view correct when the window is resized
