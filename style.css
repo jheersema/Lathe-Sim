@@ -21,6 +21,9 @@ canvas {
 
 #simulation-container {
     flex: 1;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 #speed-control, #feed-control, #size-control {
