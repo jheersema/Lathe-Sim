@@ -89,7 +89,7 @@ scene.background = new THREE.Color(0x1a1a2e);
 const camera = new THREE.PerspectiveCamera(
     40, simulationContainer.clientWidth / simulationContainer.clientHeight, 0.1, 100
 );
-camera.position.z = 8;
+camera.position.z = 16;
 
 // Renderer: draws the scene onto a <canvas> element
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -152,6 +152,9 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.5);
 sun.position.set(3, 4, 5);
 scene.add(sun);
 
+updateCameraPosition();
+animate();
+
 // Animation loop: runs about 60 times per second
 function animate() {
     requestAnimationFrame(animate);
@@ -203,11 +206,25 @@ function updateModel() {
     finish.scale.x = (finishedLength / startingStockLength);
     finish.position.x = rough.position.x+(roughedLength+finishedLength)/2;
 }
-animate();
+
+function updateCameraPosition() {
+    const framingFactor = 1.2;
+    const targetWidth = startingStockLength * framingFactor;
+    const targetHeight = stockDiameter * framingFactor;
+    
+    const halfFov = THREE.MathUtils.degToRad(camera.fov) / 2;
+
+    const horizontalDistance = targetWidth / (2 * camera.aspect * Math.tan(halfFov));
+    const verticalDistance = targetHeight / (2 * Math.tan(halfFov));
+
+    camera.position.z = Math.max(horizontalDistance,verticalDistance);
+}
 
 // Keep the view correct when the window is resized
 window.addEventListener('resize', () => {
     camera.aspect = simulationContainer.clientWidth / simulationContainer.clientHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(simulationContainer.clientWidth, simulationContainer.clientHeight);
+
+    updateCameraPosition();
 });
