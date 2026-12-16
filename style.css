@@ -8,6 +8,13 @@ canvas {
     display: block;
 }
 
+fieldset {
+    min-width: 0;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+}
+
 #app {
     display: flex;
     height: 100vh;
@@ -30,13 +37,20 @@ canvas {
 .parameter-input {
     display: flex;
     flex-direction: column;
+    min-width: 0;
 }
 
-#rpm-range, #feedrate-range {
+.parameter-input input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+#rpm-range-input, #feedrate-range-input {
     flex: 1 1 70%;
 }
 
-#rpm-number, #feedrate-number {
+#rpm-number-input, #feedrate-number-input {
     flex: 1 1 30%;
 }
 
