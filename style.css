@@ -24,6 +24,7 @@ fieldset {
     width: 250px;
     flex-shrink: 0;
     background: silver;
+    padding: 4px;
 }
 
 #simulation-container {
