@@ -31,11 +31,15 @@ fieldset {
     flex: 1;
 }
 
-#speed-control, #feed-control, #size-control {
+#speed-control,
+#feed-control,
+#size-control,
+#cycle-times {
     display: flex;
 }
 
-.parameter-input, .information-field {
+.parameter-input,
+.information-field {
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -47,21 +51,29 @@ fieldset {
     box-sizing: border-box;
 }
 
-#rpm-range-input, #feedrate-range-input {
+#rpm-range-input,
+#feedrate-range-input {
     flex: 1 1 70%;
     padding-right: 4px;
 }
 
-#rpm-number-input, #feedrate-number-input {
+#rpm-number-input,
+#feedrate-number-input {
     flex: 1 1 30%;
 }
 
-#diam-number-input, #length-number-input {
+#diam-number-input,
+#length-number-input,
+#roughing-pass-info,
+#finishing-pass-info {
     flex: 1 1 50%;
 }
 
-#roughing-time, #finishing-time {
-    border: 1px;
+#roughing-time,
+#finishing-time {
+    border-style: inset;
+    width: auto;
+    margin-right: .5em;
 }
 
 button {
