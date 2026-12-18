@@ -1,80 +1,119 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Turning Simulation</title>
-  <link rel="stylesheet" href="style.css">
-  <!-- The import map tells the browser where to find "three" -->
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Turning Simulation</title>
+    <link rel="stylesheet" href="style.css" />
+    <!-- The import map tells the browser where to find "three" -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
       }
-    }
-  </script>
-</head>
+    </script>
+  </head>
 
-<body>
-  <div id="app">
-    <aside id="sidebar">
-      <fieldset id="control-panel">
-        <legend>Control Panel</legend>
-        <fieldset id="speed-control">
-          <legend>Spindle Speed (RPM)</legend>
-          <div class="parameter-input" id="rpm-range-input">
-            <label for="rpm-range">Adjust</label>
-            <input type="range" value="1000" min="0" max="3000" step="10" id="rpm-range"
-              aria-label="Adjust spindle speed (RPM)">
-          </div>
-          <div class="parameter-input" id="rpm-number-input">
-            <label for="rpm-number">RPM</label>
-            <input type="number" value="1000" min="0" max="3000" step="1" name="rpm" id="rpm-number"
-              aria-label="Enter spindle speed (RPM)">
-          </div>
+  <body>
+    <div id="app">
+      <aside id="sidebar">
+        <fieldset id="control-panel">
+          <legend>Control Panel</legend>
+          <fieldset id="speed-control">
+            <legend>Spindle Speed (RPM)</legend>
+            <div class="parameter-input" id="rpm-range-input">
+              <label for="rpm-range">Adjust</label>
+              <input
+                type="range"
+                value="1000"
+                min="0"
+                max="3000"
+                step="10"
+                id="rpm-range"
+                aria-label="Adjust spindle speed (RPM)"
+              />
+            </div>
+            <div class="parameter-input" id="rpm-number-input">
+              <label for="rpm-number">RPM</label>
+              <input
+                type="number"
+                value="1000"
+                min="0"
+                max="3000"
+                step="1"
+                name="rpm"
+                id="rpm-number"
+                aria-label="Enter spindle speed (RPM)"
+              />
+            </div>
+          </fieldset>
+          <fieldset id="feed-control">
+            <legend>Feedrate (inches per revolution)</legend>
+            <div class="parameter-input" id="feedrate-range-input">
+              <label for="feedrate-range">Adjust</label>
+              <input
+                type="range"
+                value="0.015"
+                min="0.000"
+                max="0.030"
+                step="0.001"
+                id="feedrate-range"
+                aria-label="Adjust feedrate (inches per revolution)"
+              />
+            </div>
+            <div class="parameter-input" id="feedrate-number-input">
+              <label for="feedrate-number">ipr</label>
+              <input
+                type="number"
+                value="0.015"
+                min="0.000"
+                max="0.030"
+                step="0.001"
+                name="feedrate"
+                id="feedrate-number"
+                aria-label="Enter feedrate (inches per revolution)"
+              />
+            </div>
+          </fieldset>
+          <fieldset id="cycle-control">
+            <legend>Cycle Control</legend>
+            <span><b>Status: </b><span id="status"></span></span><br />
+            <button id="start-button">Start</button>
+            <button id="reset-button">Reset</button>
+          </fieldset>
         </fieldset>
-        <fieldset id="feed-control">
-          <legend>Feedrate (inches per revolution)</legend>
-          <div class="parameter-input" id="feedrate-range-input">
-            <label for="feedrate-range">Adjust</label>
-            <input type="range" value="0.015" min="0.000" max="0.030" step="0.001" id="feedrate-range"
-              aria-label="Adjust feedrate (inches per revolution)">
-          </div>
-          <div class="parameter-input" id="feedrate-number-input">
-            <label for="feedrate-number">ipr</label>
-            <input type="number" value="0.015" min="0.000" max="0.030" step="0.001" name="feedrate" id="feedrate-number"
-              aria-label="Enter feedrate (inches per revolution)">
-          </div>
+        <fieldset id="information-panel">
+          <legend>Information Panel</legend>
+          <fieldset id="cycle-times">
+            <legend>Cycle Times (s)</legend>
+            <div class="information-field" id="roughing-pass-info">
+              <b>Roughing:</b>
+              <span id="roughing-time">----</span>
+            </div>
+            <div class="information-field" id="finishing-pass-info">
+              <b>Finishing:</b>
+              <span id="finishing-time">----</span>
+            </div>
+          </fieldset>
+          <fieldset id="material-removed">
+            <legend>Material Removed (in³)</legend>
+            <div class="information-field" id="rough-removal-info">
+              <b>Roughing:</b>
+              <span id="roughing-removal">----</span>
+            </div>
+            <div class="information-field" id="finish-removal-info">
+              <b>Finishing:</b>
+              <span id="finishing-removal">----</span>
+            </div>
+          </fieldset>
         </fieldset>
-        <fieldset id="cycle-control">
-          <legend>Cycle Control</legend>
-          <span><b>Status: </b><span id="status"></span></span><br>
-          <button id="start-button">Start</button>
-          <button id="reset-button">Reset</button>
-        </fieldset>
-      </fieldset>
-      <fieldset id="information-panel">
-        <legend>Information Panel</legend>
-        <fieldset id="cycle-times">
-          <legend>Cycle Times (s)</legend>
-          <div class="information-field" id="roughing-pass-info">
-            <b>Roughing: </b>
-            <span id="roughing-time">----</span>
-          </div>
-          <div class="information-field" id="finishing-pass-info">
-            <b>Finishing: </b>
-            <span id="finishing-time">----</span>
-          </div>
-        </fieldset>
-      </fieldset>
-    </aside>
+      </aside>
 
-    <main id="simulation-container">
-      <script type="module" src="simulation.js"></script>
-    </main>
-  </div>
-</body>
-
+      <main id="simulation-container">
+        <script type="module" src="simulation.js"></script>
+      </main>
+    </div>
+  </body>
 </html>

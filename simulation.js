@@ -1,9 +1,9 @@
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 // Define constants for document elements
 const simulationContainer = document.getElementById("simulation-container");
-const sidebar = document.getElementById("sidebar");
+// const sidebar = document.getElementById("sidebar");
 /** @type {HTMLInputElement} */
 const speedSlider = document.getElementById("rpm-range");
 /** @type {HTMLInputElement} */
@@ -22,55 +22,62 @@ const statusDisplay = document.getElementById("status");
 const roughingTimeDisplay = document.getElementById("roughing-time");
 /** @type {HTMLSpanElement} */
 const finishingTimeDisplay = document.getElementById("finishing-time");
+/** @type {HTMLSpanElement} */
+const roughingRemovalDisplay = document.getElementById("roughing-removal");
+/** @type {HTMLSpanElement} */
+const finishingRemovalDisplay = document.getElementById("finishing-removal");
 
 // Event listeners
 speedSlider.addEventListener("input", () => {
-    spindleRPM = speedSlider.valueAsNumber;
-    speedInput.value = speedSlider.value;
-})
+  spindleRPM = speedSlider.valueAsNumber;
+  speedInput.value = speedSlider.value;
+});
 speedInput.addEventListener("change", () => {
-    if (!Number.isNaN(speedInput.valueAsNumber)) {
-        spindleRPM = Math.round(Math.max(0, Math.min(speedInput.valueAsNumber, 3000)));
-        speedInput.value = spindleRPM;
-        speedSlider.value = speedInput.value;
-    }
-    else {
-        speedInput.value = spindleRPM;
-    }
-})
+  if (!Number.isNaN(speedInput.valueAsNumber)) {
+    spindleRPM = Math.round(
+      Math.max(0, Math.min(speedInput.valueAsNumber, 3000)),
+    );
+    speedInput.value = spindleRPM;
+    speedSlider.value = speedInput.value;
+  } else {
+    speedInput.value = spindleRPM;
+  }
+});
 feedSlider.addEventListener("input", () => {
-    feedRate = feedSlider.valueAsNumber;
-    feedInput.value = feedSlider.value;
-})
+  feedRate = feedSlider.valueAsNumber;
+  feedInput.value = feedSlider.value;
+});
 feedInput.addEventListener("change", () => {
-    if (!Number.isNaN(feedInput.valueAsNumber)) {
-        feedRate = Math.round(Math.max(0.005, Math.min(feedInput.valueAsNumber, .030)) * 1000) / 1000;
-        feedInput.value = feedRate;
-        feedSlider.value = feedInput.value;
-    }
-    else {
-        feedInput.value = feedRate;
-    }
-})
+  if (!Number.isNaN(feedInput.valueAsNumber)) {
+    feedRate =
+      Math.round(
+        Math.max(0.005, Math.min(feedInput.valueAsNumber, 0.03)) * 1000,
+      ) / 1000;
+    feedInput.value = feedRate;
+    feedSlider.value = feedInput.value;
+  } else {
+    feedInput.value = feedRate;
+  }
+});
 startButton.addEventListener("click", () => {
-    if (machineState == "ready") {
-        setMachineState("roughing");
-        startingTime = performance.now();
-    } else if (machineState == "roughing done") {
-        setMachineState("finishing");
-        startingTime = performance.now();
-    }
-})
+  if (machineState == "ready") {
+    setMachineState("roughing");
+    startingTime = performance.now();
+  } else if (machineState == "roughing done") {
+    setMachineState("finishing");
+    startingTime = performance.now();
+  }
+});
 resetButton.addEventListener("click", () => {
-    setMachineState("ready");
-    stockLength = startingStockLength;
-    roughedLength = 0;
-    finishedLength = 0;
-    roughingProgress = 0;
-    finishingProgress = 0;
-    roughingTimeDisplay.textContent = "----";
-    finishingTimeDisplay.textContent = "----";
-})
+  setMachineState("ready");
+  stockLength = startingStockLength;
+  roughedLength = 0;
+  finishedLength = 0;
+  roughingProgress = 0;
+  finishingProgress = 0;
+  roughingTimeDisplay.textContent = "----";
+  finishingTimeDisplay.textContent = "----";
+});
 
 // Define initial simulation parameters
 const clock = new THREE.Clock();
@@ -82,18 +89,27 @@ let roughedLength = 0;
 let finishingProgress = 0;
 let finishedLength = 0;
 const chuckedLength = 1.5;
-const targetLength = (stockLength - chuckedLength);
+const targetLength = stockLength - chuckedLength;
 const stockDiameter = 2;
 let roughedDiameter = 1.8;
 let finishedDiameter = 1.75;
-let feedRate = 0.010; // Inches per revolution
+let feedRate = 0.01; // Inches per revolution
 let machineState = "ready";
 let notifyState = true;
-const roughRemoval = getRemovedVolume(stockDiameter, roughedDiameter, targetLength);
-const finishRemoval = getRemovedVolume(roughedDiameter, finishedDiameter, targetLength);
+const roughRemoval = getRemovedVolume(
+  stockDiameter,
+  roughedDiameter,
+  targetLength,
+);
+const finishRemoval = getRemovedVolume(
+  roughedDiameter,
+  finishedDiameter,
+  targetLength,
+);
 let roughingTime = 0;
 let finishingTime = 0;
 let startingTime = 0;
+const cylinderSegments = 64;
 
 // Scene: the container for everything you want to draw
 const scene = new THREE.Scene();
@@ -101,15 +117,17 @@ scene.background = new THREE.Color(0x1a1a2e);
 
 // Camera: field of view, aspect ratio, near and far clipping planes
 const camera = new THREE.PerspectiveCamera(
-    40, simulationContainer.clientWidth / simulationContainer.clientHeight, 0.1, 100
+  40,
+  simulationContainer.clientWidth / simulationContainer.clientHeight,
+  0.1,
+  100,
 );
-camera.position.z = 16;
 
 // Renderer: draws the scene onto a <canvas> element
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(
-    simulationContainer.clientWidth,
-    simulationContainer.clientHeight
+  simulationContainer.clientWidth,
+  simulationContainer.clientHeight,
 );
 renderer.setPixelRatio(window.devicePixelRatio);
 simulationContainer.appendChild(renderer.domElement);
@@ -126,31 +144,45 @@ pmremGenerator.dispose();
 
 // Mesh = geometry (the shape) + material (the surface look) 0x4fc3f7
 const stockMaterial = new THREE.MeshStandardMaterial({
-    color: 0x71797e,
-    metalness: 0.9,
-    roughness: 0.8
+  color: 0x71797e,
+  metalness: 0.9,
+  roughness: 0.8,
 });
 const roughedMaterial = new THREE.MeshStandardMaterial({
-    color: 0x71797e,
-    metalness: 0.9,
-    roughness: 0.5
+  color: 0x71797e,
+  metalness: 0.9,
+  roughness: 0.5,
 });
 const finishedMaterial = new THREE.MeshStandardMaterial({
-    color: 0x71797e,
-    metalness: 0.9,
-    roughness: 0.3
+  color: 0x71797e,
+  metalness: 0.9,
+  roughness: 0.3,
 });
 
-
-const stockGeometry = new THREE.CylinderGeometry(stockDiameter / 2, stockDiameter / 2, stockLength, 64);
+const stockGeometry = new THREE.CylinderGeometry(
+  stockDiameter / 2,
+  stockDiameter / 2,
+  stockLength,
+  cylinderSegments,
+);
 stockGeometry.rotateZ(Math.PI / 2);
 const stock = new THREE.Mesh(stockGeometry, stockMaterial);
 
-const roughGeometry = new THREE.CylinderGeometry(roughedDiameter / 2, roughedDiameter / 2, stockLength, 64);
+const roughGeometry = new THREE.CylinderGeometry(
+  roughedDiameter / 2,
+  roughedDiameter / 2,
+  stockLength,
+  cylinderSegments,
+);
 roughGeometry.rotateZ(Math.PI / 2);
 const rough = new THREE.Mesh(roughGeometry, roughedMaterial);
 
-const finishGeometry = new THREE.CylinderGeometry(finishedDiameter / 2, finishedDiameter / 2, stockLength, 64);
+const finishGeometry = new THREE.CylinderGeometry(
+  finishedDiameter / 2,
+  finishedDiameter / 2,
+  stockLength,
+  cylinderSegments,
+);
 finishGeometry.rotateZ(Math.PI / 2);
 const finish = new THREE.Mesh(finishGeometry, finishedMaterial);
 
@@ -171,97 +203,103 @@ animate();
 
 // Animation loop: runs about 60 times per second
 function animate() {
-    requestAnimationFrame(animate);
-    const angularVelocity = (spindleRPM * 2 * Math.PI) / 60;
-    const deltaTime = clock.getDelta();
-    const rotationIncrement = deltaTime * angularVelocity;
-    if (machineState == "roughing") {
-        roughingPass(rotationIncrement);
-    }
-    else if (machineState == "finishing") {
-        finishingPass(rotationIncrement);
-    }
-    updateModel();
-    workpiece.rotation.x += rotationIncrement;
-    renderer.render(scene, camera);
-    if (notifyState) {
-        statusDisplay.textContent = machineState;
-        notifyState = false;
-    }
+  requestAnimationFrame(animate);
+  const angularVelocity = (spindleRPM * 2 * Math.PI) / 60;
+  const deltaTime = clock.getDelta();
+  const rotationIncrement = deltaTime * angularVelocity;
+  if (machineState == "roughing") {
+    roughingPass(rotationIncrement);
+  } else if (machineState == "finishing") {
+    finishingPass(rotationIncrement);
+  }
+  updateModel();
+  workpiece.rotation.x += rotationIncrement;
+  renderer.render(scene, camera);
+  if (notifyState) {
+    statusDisplay.textContent = machineState;
+    notifyState = false;
+  }
 }
 
 function roughingPass(rotationIncrement) {
-    const feedIncrement = feedRate * rotationIncrement / (2 * Math.PI);
-    roughingProgress += feedIncrement;
-    roughingProgress = Math.min(roughingProgress, targetLength);
-    roughedLength = roughingProgress;
-    stockLength = startingStockLength - roughingProgress;
-    roughingTime = performance.now() - startingTime;
-    roughingTimeDisplay.textContent = Math.round(roughingTime / 10) / 100;
-    if (roughedLength == targetLength) {
-        setMachineState("roughing done");
-        console.log("Roughing time:", roughingTime);
-    }
+  const feedIncrement = (feedRate * rotationIncrement) / (2 * Math.PI);
+  roughingProgress += feedIncrement;
+  roughingProgress = Math.min(roughingProgress, targetLength);
+  roughedLength = roughingProgress;
+  stockLength = startingStockLength - roughingProgress;
+  roughingTime = performance.now() - startingTime;
+  roughingTimeDisplay.textContent = Math.round(roughingTime / 10) / 100;
+  if (roughedLength == targetLength) {
+    setMachineState("roughing done");
+    roughingRemovalDisplay.textContent = Math.round(roughRemoval * 1000) / 1000;
+    console.log("Roughing time:", roughingTime);
+  }
 }
 
 function finishingPass(rotationIncrement) {
-    const feedIncrement = feedRate * rotationIncrement / (2 * Math.PI);
-    finishingProgress += feedIncrement;
-    finishingProgress = Math.min(finishingProgress, targetLength);
-    finishedLength = finishingProgress;
-    roughedLength = targetLength - finishingProgress;
-    finishingTime = performance.now() - startingTime;
-    finishingTimeDisplay.textContent = Math.round(finishingTime / 10) / 100;
-    if (finishedLength == targetLength) {
-        setMachineState("processing complete");
-        finishingTime = performance.now() - startingTime;
-        console.log("Finishing time:", finishingTime);
-    }
+  const feedIncrement = (feedRate * rotationIncrement) / (2 * Math.PI);
+  finishingProgress += feedIncrement;
+  finishingProgress = Math.min(finishingProgress, targetLength);
+  finishedLength = finishingProgress;
+  roughedLength = targetLength - finishingProgress;
+  finishingTime = performance.now() - startingTime;
+  finishingTimeDisplay.textContent = Math.round(finishingTime / 10) / 100;
+  if (finishedLength == targetLength) {
+    setMachineState("processing complete");
+    finishingRemovalDisplay.textContent =
+      Math.round(finishRemoval * 1000) / 1000;
+    console.log("Finishing time:", finishingTime);
+  }
 }
 
 function updateModel() {
-    stock.scale.x = (stockLength / startingStockLength);
-    stock.position.x = (stockLength - startingStockLength) / 2;
-    rough.scale.x = (roughedLength / startingStockLength);
-    rough.position.x = stock.position.x + (stockLength + roughedLength) / 2;
-    rough.visible = roughedLength !== 0;
-    finish.visible = finishedLength !== 0;
-    finish.scale.x = (finishedLength / startingStockLength);
-    finish.position.x = rough.position.x + (roughedLength + finishedLength) / 2;
+  stock.scale.x = stockLength / startingStockLength;
+  stock.position.x = (stockLength - startingStockLength) / 2;
+  rough.scale.x = roughedLength / startingStockLength;
+  rough.position.x = stock.position.x + (stockLength + roughedLength) / 2;
+  rough.visible = roughedLength !== 0;
+  finish.visible = finishedLength !== 0;
+  finish.scale.x = finishedLength / startingStockLength;
+  finish.position.x = rough.position.x + (roughedLength + finishedLength) / 2;
 }
 
 function updateCameraPosition() {
-    const framingFactor = 1.2;
-    const targetWidth = startingStockLength * framingFactor;
-    const targetHeight = stockDiameter * framingFactor;
+  const framingFactor = 1.8;
+  const targetWidth = startingStockLength * framingFactor;
+  const targetHeight = stockDiameter * framingFactor;
 
-    const halfFov = THREE.MathUtils.degToRad(camera.fov) / 2;
+  const halfFov = THREE.MathUtils.degToRad(camera.fov) / 2;
 
-    const horizontalDistance = targetWidth / (2 * camera.aspect * Math.tan(halfFov));
-    const verticalDistance = targetHeight / (2 * Math.tan(halfFov));
+  const horizontalDistance =
+    targetWidth / (2 * camera.aspect * Math.tan(halfFov));
+  const verticalDistance = targetHeight / (2 * Math.tan(halfFov));
 
-    camera.position.z = Math.max(horizontalDistance, verticalDistance);
+  camera.position.z = Math.max(horizontalDistance, verticalDistance);
 }
 
 function setMachineState(state) {
-    machineState = state;
-    notifyState = true;
+  machineState = state;
+  notifyState = true;
 }
 
 function getRemovedVolume(startingDiameter, endingDiameter, length) {
-    const materialRemoval = Math.PI * (
-        (startingDiameter / 2) ** 2 -
-        (endingDiameter / 2) ** 2
-    ) * length;
+  const materialRemoval =
+    Math.PI *
+    ((startingDiameter / 2) ** 2 - (endingDiameter / 2) ** 2) *
+    length;
 
-    return materialRemoval;
+  return materialRemoval;
 }
 
 // Keep the view correct when the window is resized
-window.addEventListener('resize', () => {
-    camera.aspect = simulationContainer.clientWidth / simulationContainer.clientHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(simulationContainer.clientWidth, simulationContainer.clientHeight);
+window.addEventListener("resize", () => {
+  camera.aspect =
+    simulationContainer.clientWidth / simulationContainer.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(
+    simulationContainer.clientWidth,
+    simulationContainer.clientHeight,
+  );
 
-    updateCameraPosition();
+  updateCameraPosition();
 });
