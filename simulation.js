@@ -18,6 +18,10 @@ const startButton = document.getElementById("start-button");
 const resetButton = document.getElementById("reset-button");
 /** @type {HTMLParagraphElement} */
 const statusDisplay = document.getElementById("status");
+/** @type {HTMLSpanElement} */
+const roughingTimeDisplay = document.getElementById("roughing-time");
+/** @type {HTMLSpanElement} */
+const finishingTimeDisplay = document.getElementById("finishing-time");
 
 // Event listeners
 speedSlider.addEventListener("input", () => {
@@ -51,8 +55,10 @@ feedInput.addEventListener("change", () => {
 startButton.addEventListener("click", () => {
     if (machineState == "ready") {
         setMachineState("roughing");
+        startingTime = performance.now();
     } else if (machineState == "roughing done") {
         setMachineState("finishing");
+        startingTime = performance.now();
     }
 })
 resetButton.addEventListener("click", () => {
@@ -62,6 +68,8 @@ resetButton.addEventListener("click", () => {
     finishedLength = 0;
     roughingProgress = 0;
     finishingProgress = 0;
+    roughingTimeDisplay.textContent = "----";
+    finishingTimeDisplay.textContent = "----";
 })
 
 // Define initial simulation parameters
@@ -81,6 +89,11 @@ let finishedDiameter = 1.75;
 let feedRate = 0.010; // Inches per revolution
 let machineState = "ready";
 let notifyState = true;
+const roughRemoval = getRemovedVolume(stockDiameter, roughedDiameter, targetLength);
+const finishRemoval = getRemovedVolume(roughedDiameter, finishedDiameter, targetLength);
+let roughingTime = 0;
+let finishingTime = 0;
+let startingTime = 0;
 
 // Scene: the container for everything you want to draw
 const scene = new THREE.Scene();
@@ -164,7 +177,7 @@ function animate() {
     const rotationIncrement = deltaTime * angularVelocity;
     if (machineState == "roughing") {
         roughingPass(rotationIncrement);
-    } 
+    }
     else if (machineState == "finishing") {
         finishingPass(rotationIncrement);
     }
@@ -183,50 +196,65 @@ function roughingPass(rotationIncrement) {
     roughingProgress = Math.min(roughingProgress, targetLength);
     roughedLength = roughingProgress;
     stockLength = startingStockLength - roughingProgress;
+    roughingTime = performance.now() - startingTime;
+    roughingTimeDisplay.textContent = Math.round(roughingTime / 10) / 100;
     if (roughedLength == targetLength) {
         setMachineState("roughing done");
+        console.log("Roughing time:", roughingTime);
     }
 }
 
 function finishingPass(rotationIncrement) {
     const feedIncrement = feedRate * rotationIncrement / (2 * Math.PI);
-    finishingProgress += feedIncrement
+    finishingProgress += feedIncrement;
     finishingProgress = Math.min(finishingProgress, targetLength);
     finishedLength = finishingProgress;
     roughedLength = targetLength - finishingProgress;
+    finishingTime = performance.now() - startingTime;
+    finishingTimeDisplay.textContent = Math.round(finishingTime / 10) / 100;
     if (finishedLength == targetLength) {
         setMachineState("processing complete");
-        console.log("Remaining rough length:", roughedLength);
+        finishingTime = performance.now() - startingTime;
+        console.log("Finishing time:", finishingTime);
     }
 }
 
 function updateModel() {
     stock.scale.x = (stockLength / startingStockLength);
-    stock.position.x = (stockLength-startingStockLength) / 2;
+    stock.position.x = (stockLength - startingStockLength) / 2;
     rough.scale.x = (roughedLength / startingStockLength);
-    rough.position.x = stock.position.x+(stockLength+roughedLength)/2;
+    rough.position.x = stock.position.x + (stockLength + roughedLength) / 2;
     rough.visible = roughedLength !== 0;
     finish.visible = finishedLength !== 0;
     finish.scale.x = (finishedLength / startingStockLength);
-    finish.position.x = rough.position.x+(roughedLength+finishedLength)/2;
+    finish.position.x = rough.position.x + (roughedLength + finishedLength) / 2;
 }
 
 function updateCameraPosition() {
     const framingFactor = 1.2;
     const targetWidth = startingStockLength * framingFactor;
     const targetHeight = stockDiameter * framingFactor;
-    
+
     const halfFov = THREE.MathUtils.degToRad(camera.fov) / 2;
 
     const horizontalDistance = targetWidth / (2 * camera.aspect * Math.tan(halfFov));
     const verticalDistance = targetHeight / (2 * Math.tan(halfFov));
 
-    camera.position.z = Math.max(horizontalDistance,verticalDistance);
+    camera.position.z = Math.max(horizontalDistance, verticalDistance);
 }
 
 function setMachineState(state) {
     machineState = state;
     notifyState = true;
+}
+
+function getRemovedVolume(startingDiameter, endingDiameter, length) {
+    const materialRemoval = Math.PI * (
+        (startingDiameter / 2) ** 2 -
+        (endingDiameter / 2) ** 2
+    ) * length;
+
+    return materialRemoval;
 }
 
 // Keep the view correct when the window is resized
