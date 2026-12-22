@@ -1,6 +1,7 @@
 body {
   margin: 0;
-  overflow: scroll;
+  overflow-y: scroll;
+  overflow-x: hidden;
   background: slategray;
 }
 
@@ -29,46 +30,35 @@ fieldset {
 
 #simulation-container {
   flex: 1;
+  min-width: 0;
 }
 
 #speed-control,
 #feed-control,
-#size-control,
+#depth-control,
 #cycle-times,
 #material-removed {
   display: flex;
 }
 
-.parameter-input,
-.information-field {
+.parameter-range-input {
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-
-.parameter-input input {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-}
-
-#rpm-range-input,
-#feedrate-range-input {
   flex: 1 1 70%;
   padding-right: 4px;
 }
 
-#rpm-number-input,
-#feedrate-number-input {
+.parameter-number-input {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   flex: 1 1 30%;
 }
 
-#diam-number-input,
-#length-number-input,
-#roughing-pass-info,
-#finishing-pass-info,
-#rough-removal-info,
-#finish-removal-info {
+.information-field {
+  display: flex;
+  flex-direction: column;
   flex: 1 1 50%;
 }
 

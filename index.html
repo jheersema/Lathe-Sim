@@ -23,7 +23,7 @@
           <legend>Control Panel</legend>
           <fieldset id="speed-control">
             <legend>Spindle Speed (RPM)</legend>
-            <div class="parameter-input" id="rpm-range-input">
+            <div class="parameter-range-input" id="rpm-range-input">
               <label for="rpm-range">Adjust</label>
               <input
                 type="range"
@@ -35,7 +35,7 @@
                 aria-label="Adjust spindle speed (RPM)"
               />
             </div>
-            <div class="parameter-input" id="rpm-number-input">
+            <div class="parameter-number-input" id="rpm-number-input">
               <label for="rpm-number">RPM</label>
               <input
                 type="number"
@@ -51,7 +51,7 @@
           </fieldset>
           <fieldset id="feed-control">
             <legend>Feedrate (inches per revolution)</legend>
-            <div class="parameter-input" id="feedrate-range-input">
+            <div class="parameter-range-input" id="feedrate-range-input">
               <label for="feedrate-range">Adjust</label>
               <input
                 type="range"
@@ -63,7 +63,7 @@
                 aria-label="Adjust feedrate (inches per revolution)"
               />
             </div>
-            <div class="parameter-input" id="feedrate-number-input">
+            <div class="parameter-number-input" id="feedrate-number-input">
               <label for="feedrate-number">ipr</label>
               <input
                 type="number"
@@ -74,6 +74,34 @@
                 name="feedrate"
                 id="feedrate-number"
                 aria-label="Enter feedrate (inches per revolution)"
+              />
+            </div>
+          </fieldset>
+          <fieldset id="depth-control">
+            <legend>Depth of Cut (radius, inches)</legend>
+            <div class="parameter-range-input" id="depth-range-input">
+              <label for="depth-range">Adjust</label>
+              <input
+                type="range"
+                value="0.02"
+                min="0.005"
+                max="0.1"
+                step="0.001"
+                id="depth-range"
+                aria-label="Adjust depth of cut (radius, inches)"
+              />
+            </div>
+            <div class="parameter-number-input" id="depth-number-input">
+              <label for="depth-number">in</label>
+              <input
+                type="number"
+                value="0.02"
+                min="0.005"
+                max="0.1"
+                step="0.001"
+                name="depth"
+                id="depth-number"
+                aria-label="Enter depth of cut (radius, inches)"
               />
             </div>
           </fieldset>
