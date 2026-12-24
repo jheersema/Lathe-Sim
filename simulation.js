@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 
 // Define constants for document elements
 const simulationContainer = document.getElementById("simulation-container");
@@ -72,7 +74,7 @@ scene.background = new THREE.Color(0x1a1a2e);
 
 // Camera: field of view, aspect ratio, near and far clipping planes
 const camera = new THREE.PerspectiveCamera(
-    40,
+    15,
     simulationContainer.clientWidth / simulationContainer.clientHeight,
     0.1,
     100,
@@ -143,6 +145,34 @@ workpiece.add(stock);
 workpiece.add(rough);
 workpiece.add(finish);
 scene.add(workpiece);
+
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath(
+    'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/'
+);
+
+const loader = new GLTFLoader();
+loader.setDRACOLoader(dracoLoader)
+
+loader.load("./models/turning_tool_draco.glb", (gltf) => {
+    const toolholder = gltf.scene;
+    scene.add(toolholder);
+
+    const axesHelper = new THREE.AxesHelper(0.1);
+
+    toolholder.scale.setScalar(1 / 0.0254);
+    toolholder.rotation.set(Math.PI / 2, 0, 0);
+    toolholder.position.set(3, -1, 0);
+    toolholder.add(axesHelper);
+
+    const box = new THREE.Box3().setFromObject(toolholder);
+    console.log("Bounding box minimum:", box.min);
+    console.log("Bounding box maximum:", box.max);
+    console.log("Bounding box center:", box.getCenter(new THREE.Vector3()));
+    console.log("Bounding box size:", box.getSize(new THREE.Vector3()));
+});
+
+scene.add(new THREE.AxesHelper(2));
 
 // Lights: MeshStandardMaterial looks black without them
 scene.add(new THREE.AmbientLight(0xffffff, 0.4));
